@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<robot name="fr5v6_dual_arms" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- 机械臂 ID 参数 -->
+    <xacro:arg name="arm_id_1" default="robot1" />
+    <xacro:arg name="arm_id_2" default="robot2" />
+
+    <!-- 工具参数（目前默认不用工具） -->
+    <xacro:arg name="robot1_tool" default="none"/>
+    <xacro:arg name="robot2_tool" default="none"/>
+
+    <!-- =========  双臂相对位姿参数（替代 YAML 标定文件）  ========= -->
+    <!-- 右臂相对于左臂基座 robot1_base0_link 的位姿 -->
+    <xacro:arg name="left_to_right_x"     default="-0.0313854"/>
+    <xacro:arg name="left_to_right_y"     default="0.753229"/>
+    <xacro:arg name="left_to_right_z"     default="0.00827339"/>
+    <xacro:arg name="left_to_right_roll"  default="0.0523678"/>
+    <xacro:arg name="left_to_right_pitch" default="0.0233265"/>
+    <xacro:arg name="left_to_right_yaw"   default="-0.133503"/>
+
+
+    <!-- 用 property 封装，下面 joint 用起来更方便 -->
+    <xacro:property name="trans_x" value="$(arg left_to_right_x)"/>
+    <xacro:property name="trans_y" value="$(arg left_to_right_y)"/>
+    <xacro:property name="trans_z" value="$(arg left_to_right_z)"/>
+    <xacro:property name="roll"    value="$(arg left_to_right_roll)"/>
+    <xacro:property name="pitch"   value="$(arg left_to_right_pitch)"/>
+    <xacro:property name="yaw"     value="$(arg left_to_right_yaw)"/>
+
+    <!-- =========  工具配置：不用外部包，给一个简单占位配置  ========= -->
+    <!-- 这里默认 tool_name='none'，所以 fr5v6_arm 里不会访问 tool_config 的字段 -->
+    <xacro:property name="robot1_tool_config" value="{}"/>
+    <xacro:property name="robot2_tool_config" value="{}"/>
+
+    <!-- =========  加载局部库（与本文件在同一 urdf 目录） ========= -->
+    <xacro:include filename="fr5v6_library.xacro" />
+
+    <!-- 创建世界链接作为唯一根链接 -->
+    <link name="world"/>
+
+    <!-- 连接世界链接到左臂基座 -->
+    <joint name="world_to_robot1" type="fixed">
+        <parent link="world"/>
+        <child link="robot1_base0_link"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <!-- 创建左臂（机器人1） -->
+    <xacro:fr5v6_arm 
+        arm_id="robot1"
+        tool_name="$(arg robot1_tool)"
+        tool_config="${robot1_tool_config}"/>
+
+    <!-- 连接左臂到右臂 - 使用上面定义的相对位姿参数 -->
+    <joint name="robot1_to_robot2" type="fixed">
+        <parent link="robot1_base0_link"/>
+        <child link="robot2_base0_link"/>
+        <origin xyz="${trans_x} ${trans_y} ${trans_z}" rpy="${roll} ${pitch} ${yaw}"/>
+    </joint>
+    
+    <!-- 创建右臂（机器人2） -->
+    <xacro:fr5v6_arm 
+        arm_id="robot2"
+        tool_name="$(arg robot2_tool)"
+        tool_config="${robot2_tool_config}"/>
+
+    <!-- right arm joints control interface -->
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_j1" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_j2" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_j3" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_j4" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_j5" />
+    <xacro:gazebo-joint joint="$(arg arm_id_1)_j6" />
+    <!-- <xacro:gazebo-joint joint="$(arg arm_id_1)_joint7"
+        transmission="hardware_interface/PositionJointInterface" /> -->
+
+    <!-- left arm joints control interface -->
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_j1" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_j2" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_j3" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_j4" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_j5" />
+    <xacro:gazebo-joint joint="$(arg arm_id_2)_j6" />
+    <!-- <xacro:gazebo-joint joint="$(arg arm_id_2)_joint7"
+        transmission="hardware_interface/PositionJointInterface" /> -->
+
+    <!-- Gazebo 的 ros_control 插件，在 PyBullet 里会被忽略 -->
+    <gazebo>
+        <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so" />
+    </gazebo>
+
+</robot>
